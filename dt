@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Social Race Pro - Kawaii Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Quicksand:wght@400;600;700&display=swap');
+        
+        :root {
+            --primary: #818cf8;
+            --track-dark: #1e293b;
+            --track-light: #334155;
+        }
+
+        body { 
+            font-family: 'Quicksand', sans-serif; 
+            background: #0f172a; 
+            color: white;
+            touch-action: manipulation;
+            overflow: hidden;
+        }
+
+        .racing-font { font-family: 'Bangers', cursive; letter-spacing: 2px; }
+
+        .mobile-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .race-track-container {
+            perspective: 1000px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            height: 100%;
+            background: radial-gradient(circle at top, #1e1b4b, #0f172a);
+        }
+
+        .track-lane { 
+            height: 90px; 
+            background: repeating-linear-gradient(90deg, #1e293b, #1e293b 40px, #263345 40px, #263345 80px);
+            border-bottom: 2px solid rgba(255,255,255,0.03);
+            position: relative; 
+            display: flex; 
+            align-items: center;
+            width: 200%; 
+            transform-style: preserve-3d;
+        }
+
+        .finish-gate {
+            position: absolute;
+            right: 5%;
+            top: 0;
+            bottom: 0;
+            width: 50px;
+            background: repeating-conic-gradient(#fff 0% 25%, #000 0% 50%) 50% / 12px 12px;
+            box-shadow: -10px 0 30px rgba(255,255,255,0.1);
+            z-index: 10;
+        }
+
+        .runner { 
+            position: absolute; 
+            transition: all 1s cubic-bezier(0.34, 1.56, 0.64, 1); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            z-index: 20;
+        }
+
+        .avatar-box {
+            width: 56px;
+            height: 56px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            box-shadow: 0 15px 25px -5px rgba(0, 0, 0, 0.4);
+            border: 3px solid rgba(255,255,255,0.4);
+            background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+            position: relative;
+        }
+
+        .avatar-box::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            width: 80%;
+            height: 10px;
+            background: rgba(0,0,0,0.3);
+            filter: blur(5px);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .runner-name {
+            font-size: 11px;
+            font-weight: 800;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-top: 6px;
+            white-space: nowrap;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .selection-grid {
+            display: grid;
+            grid-template-cols: repeat(5, 1fr);
+            gap: 12px;
+        }
+        .select-item {
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid transparent;
+            filter: grayscale(0.3);
+        }
+        .select-item:hover { transform: scale(1.1); filter: grayscale(0); }
+        .select-item.active { 
+            transform: scale(1.2); 
+            filter: grayscale(0);
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+        }
+
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .float-anim { animation: floating 3s ease-in-out infinite; }
+
+        #audio-btn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div id="audio-btn" onclick="toggleMusic()">
+        <i id="music-icon" class="fas fa-volume-mute"></i>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="https://assets.mixkit.co/music/preview/mixkit-fast-paced-Futuristic-Action-28.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- MÀN HÌNH ĐĂNG NHẬP -->
+    <div id="screen-login" class="w-full max-w-md space-y-6">
+        <div class="text-center">
+            <h1 class="racing-font text-6xl text-pink-400 italic drop-shadow-lg">SOCIAL RACE</h1>
+            <p class="text-indigo-300 font-bold tracking-[0.4em] text-[10px] uppercase">✨ Kawaii Edition ✨</p>
+        </div>
+
+        <div class="mobile-card p-6 space-y-6">
+            <div class="flex flex-col items-center gap-4">
+                <div id="avatar-preview" class="w-28 h-28 rounded-[2rem] bg-pink-500 flex items-center justify-center text-6xl shadow-2xl border-4 border-white/30 float-anim">
+                    🦄
+                </div>
+                <input type="text" id="player-name" placeholder="Tên của bạn..." maxlength="15"
+                    class="w-full bg-white/10 border-2 border-white/5 rounded-2xl py-4 text-center text-xl font-bold focus:border-pink-400 outline-none transition-all placeholder:text-white/20">
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <p class="text-[10px] font-black text-pink-400 uppercase mb-3 text-center">Chọn bạn đồng hành</p>
+                    <div class="selection-grid" id="face-list"></div>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black text-indigo-400 uppercase mb-3 text-center">Chọn màu xe kẹo ngọt</p>
+                    <div class="selection-grid" id="color-list"></div>
+                </div>
+            </div>
+
+            <button id="btn-join" onclick="joinGame()" class="w-full bg-gradient-to-r from-pink-500 to-indigo-600 hover:from-pink-400 hover:to-indigo-500 py-5 rounded-2xl font-black italic text-xl shadow-lg active:scale-95 transition-all uppercase disabled:opacity-50">
+                Đang kết nối...
+            </button>
+        </div>
+    </div>
+
+    <!-- CÁC MÀN HÌNH KHÁC (GIỮ NGUYÊN UI) -->
+    <div id="screen-lobby" class="hidden w-full max-w-md space-y-6 text-center">
+        <div class="mobile-card p-8">
+            <div class="relative inline-block mb-6">
+                <div class="w-24 h-24 bg-pink-500/20 rounded-full animate-ping absolute inset-0"></div>
+                <div class="w-24 h-24 bg-pink-500/10 rounded-full flex items-center justify-center relative">
+                    <i class="fas fa-heart text-4xl text-pink-400"></i>
+                </div>
+            </div>
+            <h2 class="racing-font text-3xl italic mb-2">ĐANG CHỜ TÍN HIỆU...</h2>
+            <div id="lobby-list" class="grid grid-cols-4 gap-4 max-h-64 overflow-y-auto p-2"></div>
+            <div id="host-panel" class="hidden mt-8 pt-8 border-t border-white/10">
+                <button onclick="startGame()" class="w-full bg-green-500 hover:bg-green-400 py-4 rounded-2xl font-black italic text-xl shadow-lg animate-bounce">
+                    XUẤT PHÁT NGAY! 🚀
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-quiz" class="hidden w-full max-w-md h-full flex flex-col space-y-4">
+        <div class="mobile-card p-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div id="my-mini-avatar" class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"></div>
+                <div>
+                    <p id="my-display-name" class="font-bold text-sm truncate w-24"></p>
+                    <div class="h-2 w-24 bg-white/10 rounded-full mt-1 overflow-hidden">
+                        <div id="my-progress-bar" class="h-full bg-gradient-to-r from-pink-400 to-indigo-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="quiz-timer" class="w-14 h-14 rounded-2xl bg-indigo-600/30 border-2 border-indigo-400 flex items-center justify-center font-black italic text-2xl">15</div>
+        </div>
+        <div class="mobile-card p-6 flex-grow flex flex-col justify-between">
+            <div class="space-y-4">
+                <div class="inline-block px-4 py-1 bg-pink-500/20 rounded-full"><p class="text-pink-400 font-black text-[10px] uppercase">Chặng <span id="q-idx">1</span>/30</p></div>
+                <h3 id="q-text" class="text-2xl font-bold leading-tight"></h3>
+            </div>
+            <div class="grid grid-cols-1 gap-3 mt-6" id="ans-list"></div>
+        </div>
+    </div>
+
+    <div id="screen-track" class="hidden w-full h-full flex flex-col">
+        <div class="p-6 flex justify-between items-center">
+            <div>
+                <h2 class="racing-font text-5xl text-pink-400 italic">GRAND PRIX</h2>
+                <p class="text-xs font-bold text-indigo-300 tracking-[0.5em]">SOCIAL ENTERPRISE CUP</p>
+            </div>
+            <div class="bg-indigo-600/30 border border-white/10 px-6 py-3 rounded-2xl font-black flex items-center gap-3">
+                <i class="fas fa-users text-pink-400"></i><span id="player-count" class="text-xl">0</span>
+            </div>
+        </div>
+        <div class="race-track-container" id="track-lanes-container"></div>
+    </div>
+
+    <div id="screen-result" class="hidden w-full max-w-md space-y-6">
+        <div class="text-center">
+            <i class="fas fa-crown text-7xl text-yellow-400 mb-2 drop-shadow-2xl animate-bounce"></i>
+            <h2 class="racing-font text-6xl italic text-white">BẢNG VÀNG</h2>
+        </div>
+        <div id="leaderboard" class="space-y-3 px-2"></div>
+        <button onclick="location.reload()" class="w-full bg-white/10 py-5 rounded-2xl font-bold uppercase tracking-widest text-xs border border-white/5">Quay lại trang đầu</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot, updateDoc, collection, query, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // Global environment variables
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'social-race-kawaii-v1';
+        
+        // Init Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- ASSETS ---
+        const faces = ['🦄', '🐼', '🐱', '🐣', '🦊', '🍬', '🌈', '🍦', '🍩', '🐧'];
+        const colors = ['#f472b6', '#818cf8', '#34d399', '#fbbf24', '#22d3ee', '#a78bfa', '#fb7185', '#94a3b8'];
+
+        // --- STATE ---
+        let state = {
+            user: null,
+            isHost: false,
+            selectedFace: '🦄',
+            selectedColor: '#f472b6',
+            currentQ: 0,
+            score: 0,
+            isJoined: false,
+            timer: 15,
+            timerId: null
+        };
+
+        // --- PATHS (Rule 1) ---
+        const getStatusDoc = () => doc(db, 'artifacts', appId, 'public', 'data', 'config', 'gameStatus');
+        const getPlayersColl = () => collection(db, 'artifacts', appId, 'public', 'data', 'players');
+        const getPlayerDoc = (uid) => doc(db, 'artifacts', appId, 'public', 'data', 'players', uid);
+
+        // Questions Array (Simplified for brevity, but same content)
+        const questions = [
+            { q: "Nguồn tài chính quan trọng nhất giúp DNXH bền vững?", a: ["Từ thiện", "Doanh thu kinh doanh", "Vốn vay ưu đãi", "Hỗ trợ Chính phủ"], correct: 1 },
+            { q: "Social Impact Bond (Trái phiếu tác động) là hình thức?", a: ["Vay nợ truyền thống", "Đầu tư dựa trên kết quả", "Quyên góp không hoàn lại", "Cổ phiếu niêm yết"], correct: 1 },
+            { q: "Lợi nhuận của DNXH theo Luật DN 2020 tại VN phải tái đầu tư ít nhất?", a: ["20%", "30%", "51%", "100%"], correct: 2 },
+            { q: "Chỉ số SROI đo lường điều gì?", a: ["Tốc độ bán hàng", "Lợi nhuận ròng", "Tác động xã hội trên vốn", "Chi phí nhân sự"], correct: 2 },
+            { q: "Crowdfunding là hình thức huy động vốn từ?", a: ["Ngân hàng lớn", "Các quỹ mạo hiểm", "Cộng đồng trực tuyến", "Gia đình và bạn bè"], correct: 2 },
+            { q: "CSR trong quản trị doanh nghiệp là gì?", a: ["Customer Service", "Trách nhiệm xã hội", "Chiến lược bán lẻ", "Quản lý rủi ro"], correct: 1 },
+            { q: "Thế nào là 'Patient Capital' (Vốn kiên nhẫn)?", a: ["Vốn vay lấy ngay", "Vốn đầu tư dài hạn ít áp lực", "Vốn từ thiện 100%", "Vốn từ ngân hàng"], correct: 1 },
+            { q: "Đặc điểm lớn nhất của Doanh nghiệp xã hội là?", a: ["Không lấy lãi", "Lấy sứ mệnh xã hội làm đầu", "Chỉ dùng tình nguyện viên", "Không đóng thuế"], correct: 1 },
+            { q: "Impact Investing nhắm đến mục tiêu kép nào?", a: ["Lãi & Danh tiếng", "Lãi & Tác động xã hội", "Thị phần & Giá cổ phiếu", "Tiết kiệm & Từ thiện"], correct: 1 },
+            { q: "Mô hình Hybrid trong DNXH là sự kết hợp giữa?", a: ["Offline và Online", "Trong nước và Quốc tế", "Từ thiện và Kinh doanh", "Cá nhân và Tổ chức"], correct: 2 },
+            { q: "B-Corp là chứng nhận dành cho?", a: ["DN bị phá sản", "DN tốt cho thế giới", "DN công nghệ cao", "DN nhà nước"], correct: 1 },
+            { q: "Hệ số thanh toán hiện hành cho biết khả năng?", a: ["Trả nợ dài hạn", "Trả nợ ngắn hạn", "Bán hàng tồn kho", "Đầu tư tài sản"], correct: 1 },
+            { q: "Vốn điều lệ của DNXH được ghi trong?", a: ["Sổ tiết kiệm", "Điều lệ công ty", "Báo cáo thuế", "Hợp đồng lao động"], correct: 1 },
+            { q: "Hòa vốn là trạng thái?", a: ["Doanh thu = Chi phí", "Lãi gấp đôi", "Không có doanh thu", "Hết tiền mặt"], correct: 0 },
+            { q: "ESG là viết tắt của?", a: ["Môi trường-Xã hội-Quản trị", "Kinh tế-Sao-Gió", "Đất-Nước-Lửa", "Ăn-Ngủ-Nghỉ"], correct: 0 },
+            { q: "Khấu hao tài sản cố định nhằm?", a: ["Tăng lợi nhuận", "Phân bổ chi phí", "Tránh thuế", "Mua tài sản mới"], correct: 1 },
+            { q: "Lãi suất thực dương là?", a: ["Lãi suất > Lạm phát", "Lãi suất < 0", "Lãi suất cố định", "Không có lãi"], correct: 0 },
+            { q: "Dòng tiền thuần từ hoạt động kinh doanh nên là?", a: ["Số âm", "Số dương", "Bằng 0", "Không quan trọng"], correct: 1 },
+            { q: "Đầu tư mạo hiểm (VC) thường yêu cầu?", a: ["Sự an toàn", "Tăng trưởng đột phá", "Lãi suất cố định", "Tài sản thế chấp"], correct: 1 },
+            { q: "Nợ xấu là nợ quá hạn bao nhiêu ngày?", a: ["Trên 30 ngày", "Trên 90 ngày", "Trên 1 năm", "Tùy thỏa thuận"], correct: 1 },
+            { q: "Thặng dư vốn cổ phần phát sinh khi?", a: ["Bán giá thấp hơn mệnh giá", "Bán cao hơn mệnh giá", "Chia cổ tức", "Mua lại cổ phiếu"], correct: 1 },
+            { q: "IPO là gì?", a: ["Nhập khẩu hàng", "Phát hành cổ phiếu lần đầu", "Đầu tư cá nhân", "Giải thể công ty"], correct: 1 },
+            { q: "Tài sản ngắn hạn bao gồm?", a: ["Nhà xưởng", "Tiền mặt & Hàng tồn", "Máy móc", "Bản quyền"], correct: 1 },
+            { q: "Khả năng thanh toán nhanh không tính?", a: ["Tiền mặt", "Hàng tồn kho", "Khoản phải thu", "Chứng khoán"], correct: 1 },
+            { q: "Cổ tức là?", a: ["Lương nhân viên", "Phần lợi nhuận chia cổ đông", "Tiền phạt", "Lãi vay"], correct: 1 },
+            { q: "Đòn bẩy tài chính là dùng?", a: ["Vốn tự có", "Vốn vay để tăng sinh lời", "Vốn từ thiện", "Vốn ảo"], correct: 1 },
+            { q: "Giá trị sổ sách khác giá trị thị trường vì?", a: ["Kế toán sai", "Kỳ vọng tương lai", "Thuế", "Lạm phát"], correct: 1 },
+            { q: "Kinh tế tuần hoàn giúp?", a: ["Tăng rác thải", "Tối ưu tài nguyên", "Giảm lợi nhuận", "Tăng chi phí"], correct: 1 },
+            { q: "Mục tiêu 17 của SDG là?", a: ["Xóa nghèo", "Hợp tác vì mục tiêu", "Bình đẳng giới", "Hành động khí hậu"], correct: 1 },
+            { q: "DNXH có thể huy động vốn từ sàn chứng khoán?", a: ["Không bao giờ", "Có nếu đủ điều kiện", "Bị cấm", "Tất cả đều được"], correct: 1 }
+        ];
+
+        // --- BOOTSTRAP AUTH (Rule 3) ---
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth Error:", error);
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                state.user = user;
+                document.getElementById('btn-join').innerText = "Bắt đầu đua thôi! 🏁";
+                document.getElementById('btn-join').disabled = false;
+                syncGame(); // Chỉ chạy listener khi đã có auth
+            }
+        });
+
+        initAuth();
+
+        // --- UI RENDER ---
+        const faceList = document.getElementById('face-list');
+        faces.forEach(f => {
+            const btn = document.createElement('div');
+            btn.className = 'select-item w-14 h-14 flex items-center justify-center bg-white/5 rounded-2xl text-3xl shadow-lg';
+            btn.innerText = f;
+            btn.onclick = () => {
+                state.selectedFace = f;
+                document.querySelectorAll('#face-list .select-item').forEach(el => el.classList.remove('active'));
+                btn.classList.add('active');
+                updatePreview();
+            };
+            faceList.appendChild(btn);
+        });
+
+        const colorList = document.getElementById('color-list');
+        colors.forEach(c => {
+            const btn = document.createElement('div');
+            btn.className = 'select-item w-12 h-12 rounded-full border-4 border-white/10';
+            btn.style.backgroundColor = c;
+            btn.onclick = () => {
+                state.selectedColor = c;
+                document.querySelectorAll('#color-list .select-item').forEach(el => el.classList.remove('active'));
+                btn.classList.add('active');
+                updatePreview();
+            };
+            colorList.appendChild(btn);
+        });
+
+        function updatePreview() {
+            const preview = document.getElementById('avatar-preview');
+            preview.style.backgroundColor = state.selectedColor;
+            preview.innerText = state.selectedFace;
+        }
+
+        window.toggleMusic = () => {
+            const bgm = document.getElementById('bg-music');
+            const icon = document.getElementById('music-icon');
+            if (bgm.paused) { bgm.play(); icon.className = "fas fa-volume-up text-pink-400"; }
+            else { bgm.pause(); icon.className = "fas fa-volume-mute"; }
+        };
+
+        // --- GAME LOGIC ---
+        window.joinGame = async () => {
+            if (!state.user) return;
+            const name = document.getElementById('player-name').value.trim();
+            if (!name) return;
+
+            if (name.toLowerCase() === "thanh vân") {
+                state.isHost = true;
+                document.getElementById('host-panel').classList.remove('hidden');
+                await setDoc(getStatusDoc(), { state: 'waiting' });
+            }
+
+            await setDoc(getPlayerDoc(state.user.uid), {
+                uid: state.user.uid,
+                name: name,
+                avatar: { face: state.selectedFace, color: state.selectedColor },
+                score: 0,
+                progress: 0,
+                finished: false,
+                lastUpdate: Date.now()
+            });
+
+            state.isJoined = true;
+            switchScreen('screen-lobby');
+        };
+
+        const syncGame = () => {
+            if (!state.user) return;
+
+            // Game Status Listener
+            onSnapshot(getStatusDoc(), (snap) => {
+                if (!snap.exists()) return;
+                const game = snap.data();
+                if (state.isJoined) {
+                    if (game.state === 'active' && !state.isHost) {
+                        switchScreen('screen-quiz');
+                        startQuiz();
+                    } else if (game.state === 'finished') {
+                        switchScreen('screen-result');
+                        showLeaderboard();
+                    }
+                }
+            }, (err) => console.error("Status Listener Error:", err));
+
+            // Players List Listener
+            onSnapshot(getPlayersColl(), (snap) => {
+                const players = [];
+                snap.forEach(d => players.push(d.data()));
+                
+                const lobby = document.getElementById('lobby-list');
+                if (lobby) {
+                    lobby.innerHTML = players.map(p => `
+                        <div class="flex flex-col items-center">
+                            <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg" style="background-color: ${p.avatar.color}">${p.avatar.face}</div>
+                            <p class="text-[9px] mt-1 font-bold truncate w-full text-center">${p.name}</p>
+                        </div>
+                    `).join('');
+                }
+
+                if (state.isHost) {
+                    updateTrack(players);
+                    document.getElementById('player-count').innerText = players.length;
+                }
+            }, (err) => console.error("Players Listener Error:", err));
+        };
+
+        window.startGame = async () => {
+            if (!state.user) return;
+            await updateDoc(getStatusDoc(), { state: 'active' });
+            switchScreen('screen-track');
+        };
+
+        const startQuiz = () => {
+            const myAvatar = document.getElementById('my-mini-avatar');
+            myAvatar.style.backgroundColor = state.selectedColor;
+            myAvatar.innerText = state.selectedFace;
+            document.getElementById('my-display-name').innerText = document.getElementById('player-name').value;
+            renderQuestion();
+        };
+
+        const renderQuestion = () => {
+            if (state.currentQ >= questions.length) {
+                finishGame();
+                return;
+            }
+            const q = questions[state.currentQ];
+            document.getElementById('q-idx').innerText = state.currentQ + 1;
+            document.getElementById('q-text').innerText = q.q;
+            const ansList = document.getElementById('ans-list');
+            ansList.innerHTML = '';
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-5 bg-white/10 border-2 border-white/5 rounded-3xl text-left font-bold text-base hover:bg-pink-600/40 transition-all flex items-center gap-4 active:scale-95";
+                btn.innerHTML = `<span class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-xs racing-font">${String.fromCharCode(65+i)}</span> ${opt}`;
+                btn.onclick = () => submitAnswer(i, btn);
+                ansList.appendChild(btn);
+            });
+            startTimer();
+        };
+
+        const startTimer = () => {
+            clearInterval(state.timerId);
+            state.timer = 15;
+            document.getElementById('quiz-timer').innerText = state.timer;
+            state.timerId = setInterval(() => {
+                state.timer--;
+                document.getElementById('quiz-timer').innerText = state.timer;
+                if (state.timer <= 0) submitAnswer(-1);
+            }, 1000);
+        };
+
+        const submitAnswer = async (idx, btn) => {
+            clearInterval(state.timerId);
+            if (!state.user) return;
+            const q = questions[state.currentQ];
+            const btns = document.querySelectorAll('#ans-list button');
+            btns.forEach(b => b.disabled = true);
+
+            if (idx === q.correct) {
+                if (btn) btn.classList.add('!bg-green-500');
+                state.score += (state.timer * 10) + 100;
+            } else {
+                if (btn) btn.classList.add('!bg-red-500');
+                if (btns[q.correct]) btns[q.correct].classList.add('!bg-green-500');
+            }
+
+            const progress = ((state.currentQ + 1) / questions.length) * 100;
+            document.getElementById('my-progress-bar').style.width = progress + '%';
+            
+            await updateDoc(getPlayerDoc(state.user.uid), {
+                score: state.score,
+                progress: progress,
+                lastUpdate: Date.now()
+            });
+
+            setTimeout(() => {
+                state.currentQ++;
+                renderQuestion();
+            }, 1200);
+        };
+
+        const finishGame = async () => {
+            if (!state.user) return;
+            await updateDoc(getPlayerDoc(state.user.uid), { finished: true });
+            document.getElementById('screen-quiz').innerHTML = `
+                <div class="mobile-card p-12 text-center space-y-4">
+                    <div class="text-7xl mb-4">🏆</div>
+                    <h2 class="racing-font text-3xl text-pink-400">HOÀN THÀNH!</h2>
+                    <p class="text-gray-300">Đợi các bạn khác về đích nhé...</p>
+                </div>
+            `;
+        };
+
+        const updateTrack = (players) => {
+            const container = document.getElementById('track-lanes-container');
+            container.innerHTML = players.map(p => `
+                <div class="track-lane">
+                    <div class="finish-gate"></div>
+                    <div class="runner" style="left: calc(${p.progress * 0.88}% + 30px)">
+                        <div class="avatar-box" style="background-color: ${p.avatar.color}">${p.avatar.face}</div>
+                        <div class="runner-name">${p.name}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            if (players.length > 0 && players.every(p => p.finished)) {
+                setTimeout(() => updateDoc(getStatusDoc(), { state: 'finished' }), 2000);
+            }
+        };
+
+        const showLeaderboard = () => {
+            const listEl = document.getElementById('leaderboard');
+            onSnapshot(getPlayersColl(), (snap) => {
+                const players = [];
+                snap.forEach(d => players.push(d.data()));
+                players.sort((a,b) => b.score - a.score);
+                listEl.innerHTML = players.map((p, i) => `
+                    <div class="mobile-card p-4 flex justify-between items-center ${i === 0 ? 'border-yellow-400' : ''}">
+                        <div class="flex items-center gap-4">
+                            <span class="racing-font text-2xl w-8 text-center">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i+1}</span>
+                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background-color: ${p.avatar.color}">${p.avatar.face}</div>
+                            <span class="font-bold text-sm truncate w-24">${p.name}</span>
+                        </div>
+                        <span class="racing-font text-3xl text-pink-400">${p.score}</span>
+                    </div>
+                `).join('');
+            });
+        };
+
+        function switchScreen(id) {
+            ['screen-login', 'screen-lobby', 'screen-quiz', 'screen-track', 'screen-result'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
